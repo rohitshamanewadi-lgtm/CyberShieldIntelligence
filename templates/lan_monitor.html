@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div><h2><i class="fas fa-network-wired"></i> Real LAN Monitor</h2>
+      <p class="text-muted mb-0">Discover devices and passively inspect traffic visible to this laptop.</p></div>
+    <span id="monitorState" class="badge bg-secondary">Stopped</span>
+  </div>
+  <div class="alert alert-warning">
+    Use only on a network you own or are authorized to monitor. Packet-rate alerts are heuristics, not proof of an attack. Firewall blocking affects this laptop only, not the router or the target device's Wi-Fi connection.
+  </div>
+  <div class="card bg-dark mb-3"><div class="card-body">
+    <h5>Active network</h5><div id="networkInfo" class="text-muted">Loading network information...</div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button class="btn btn-primary" id="discoverBtn"><i class="fas fa-search"></i> Discover LAN devices</button>
+      <button class="btn btn-success" id="startBtn"><i class="fas fa-play"></i> Start packet monitoring</button>
+      <button class="btn btn-outline-warning" id="stopBtn"><i class="fas fa-stop"></i> Stop monitoring</button>
+    </div>
+    <div id="message" class="mt-3" role="status"></div>
+  </div></div>
+  <div class="card bg-dark mb-3"><div class="card-header"><h5 class="mb-0">Discovered devices <span id="deviceCount" class="badge bg-info">0</span></h5></div>
+    <div class="table-responsive"><table class="table table-dark table-striped mb-0"><thead><tr><th>IP address</th><th>MAC address</th><th>Type</th></tr></thead><tbody id="devicesBody"><tr><td colspan="3">Click Discover LAN devices.</td></tr></tbody></table></div>
+  </div>
+  <div class="card bg-dark"><div class="card-header"><h5 class="mb-0">Suspicious traffic events</h5></div>
+    <div class="table-responsive"><table class="table table-dark table-striped mb-0"><thead><tr><th>Time</th><th>Severity</th><th>Event</th><th>Source IP</th><th>Details</th><th>Action</th></tr></thead><tbody id="eventsBody"><tr><td colspan="6">No events yet.</td></tr></tbody></table></div>
+  </div>
+</div>
+<script>
+const messageBox = document.getElementById('message');
+function showMessage(text, ok=true) { messageBox.className = 'mt-3 alert ' + (ok ? 'alert-success' : 'alert-danger'); messageBox.textContent = text; }
+async function api(url, options={}) {
+  const response = await fetch(url, {headers:{'Content-Type':'application/json'}, ...options});
+  const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.message || 'Request failed'); return data;
+}
+async function loadInfo() {
+  try { const d=await api('/api/lan/info'); document.getElementById('networkInfo').textContent=`Interface: ${d.interface} | Laptop IP: ${d.local_ip} | Gateway: ${d.gateway} | Subnet: ${d.network}`; }
+  catch(e) { document.getElementById('networkInfo').textContent=e.message; }
+}
+document.getElementById('discoverBtn').onclick=async()=>{
+  try { const d=await api('/api/lan/discover',{method:'POST'}); document.getElementById('deviceCount').textContent=d.count;
+    document.getElementById('devicesBody').innerHTML=d.devices.map(x=>`<tr><td>${x.ip}</td><td>${x.mac}</td><td>${x.is_this_laptop?'This laptop':x.is_gateway?'Router / gateway':'LAN device'}</td></tr>`).join('') || '<tr><td colspan="3">No devices replied to ARP discovery.</td></tr>';
+    showMessage(`Found ${d.count} responding devices on ${d.network.network}.`);
+  } catch(e){showMessage(e.message,false);}
+};
+document.getElementById('startBtn').onclick=async()=>{try{const d=await api('/api/lan/monitor/start',{method:'POST'});document.getElementById('monitorState').className='badge bg-success';document.getElementById('monitorState').textContent='Monitoring';showMessage(d.message);}catch(e){showMessage(e.message,false);}};
+document.getElementById('stopBtn').onclick=async()=>{try{const d=await api('/api/lan/monitor/stop',{method:'POST'});document.getElementById('monitorState').className='badge bg-secondary';document.getElementById('monitorState').textContent='Stopped';showMessage(d.message);}catch(e){showMessage(e.message,false);}};
+async function refreshEvents(){try{const d=await api('/api/lan/events');document.getElementById('monitorState').className='badge '+(d.running?'bg-success':'bg-secondary');document.getElementById('monitorState').textContent=d.running?'Monitoring':'Stopped';
+ const body=document.getElementById('eventsBody'); body.innerHTML=d.events.map((e,i)=>`<tr><td>${e.time||''}</td><td>${e.severity||''}</td><td>${e.kind||''}</td><td>${e.source_ip||'—'}</td><td>${e.description||''}</td><td>${e.source_ip?`<button class="btn btn-sm btn-outline-danger" data-ip="${e.source_ip}">Block on this laptop</button>`:''}</td></tr>`).join('') || '<tr><td colspan="6">No events yet. Monitoring must be running.</td></tr>';
+ body.querySelectorAll('button[data-ip]').forEach(btn=>btn.onclick=async()=>{const ip=btn.dataset.ip;if(!confirm(`Add a Windows Firewall inbound block for ${ip} on THIS laptop? This will not block the device from Wi-Fi.`))return;try{const result=await api('/api/lan/block',{method:'POST',body:JSON.stringify({ip,confirm:true})});showMessage(result.message);}catch(e){showMessage(e.message,false);}});
+ }catch(e){}}
+loadInfo(); refreshEvents(); setInterval(refreshEvents,2500);
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex align-items-center mb-3"><i class="fas fa-rotate fa-2x text-success me-3"></i><div><h2 class="mb-0">Automatic System Recovery</h2><p class="text-muted mb-0">Demonstrate backup and self-healing on a project-managed demo configuration.</p></div></div>
+  <div class="alert alert-info">For safety, this demonstration only restores <code>instance/recovery_workspace/demo_app_config.txt</code>. It does not alter Windows, system folders, user documents, or real application settings.</div>
+  <div class="card bg-dark border-secondary mb-3"><div class="card-header">Demo configuration</div><div class="card-body"><form method="post"><input type="hidden" name="action" value="save_demo"><textarea class="form-control font-monospace" name="config_content" rows="6" maxlength="20000">{{ config_content }}</textarea><button class="btn btn-outline-primary mt-3" type="submit">Save demo changes</button></form></div></div>
+  <div class="card bg-dark border-secondary"><div class="card-header">Recovery actions</div><div class="card-body d-flex flex-wrap gap-2"><form method="post"><input type="hidden" name="action" value="create_backup"><button class="btn btn-primary" type="submit"><i class="fas fa-save me-2"></i>Create Backup</button></form><form method="post" onsubmit="return confirm('Restore the latest backup over the demo configuration?');"><input type="hidden" name="action" value="restore_latest"><button class="btn btn-success" type="submit"><i class="fas fa-rotate-left me-2"></i>Restore Latest Backup</button></form></div></div>
+  <div class="card bg-dark border-secondary mt-3"><div class="card-header">Available backups ({{ backups|length }})</div><div class="card-body">{% if backups %}<ul class="mb-0">{% for backup in backups[:10] %}<li>{{ backup.name }}</li>{% endfor %}</ul>{% else %}<p class="text-muted mb-0">No backups created yet. Create your first backup to test recovery.</p>{% endif %}</div></div>
+</div>
+{% endblock %}

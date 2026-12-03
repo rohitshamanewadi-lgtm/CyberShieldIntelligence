@@ -1,0 +1,3 @@
+application_name=CyberShield Intelligence
+security_mode=enabled
+backup_status=ready

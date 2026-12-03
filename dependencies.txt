@@ -1,0 +1,36 @@
+# Python 3.14-friendly dependency resolution: install current compatible releases
+Flask
+Flask-Login
+Flask-SQLAlchemy
+Flask-WTF
+Werkzeug
+SQLAlchemy
+email-validator
+WTForms
+
+# Database: SQLite is built into Python; PyMySQL is only for XAMPP MySQL
+PyMySQL
+
+# Cryptography
+pycryptodome
+cryptography
+
+# Data processing and machine learning
+numpy
+pandas
+scikit-learn
+scipy
+joblib
+
+# Visualization
+matplotlib
+plotly
+
+# Utilities
+python-dotenv
+Jinja2
+MarkupSafe
+
+# Real LAN discovery and packet monitoring
+scapy
+psutil

@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex align-items-center mb-3"><i class="fas fa-envelope-open-text fa-2x text-info me-3"></i><div><h2 class="mb-0">Phishing Email Detection</h2><p class="text-muted mb-0">Screen pasted email content and links for common phishing indicators.</p></div></div>
+  <div class="alert alert-info">Prototype screening uses transparent rules. It is not a trained ML model and cannot guarantee that an email is safe.</div>
+  <div class="card bg-dark border-secondary"><div class="card-body">
+    <form method="post"><label class="form-label" for="email_content">Email message or URL</label><textarea class="form-control" id="email_content" name="email_content" rows="8" maxlength="20000" placeholder="Paste the email subject and body, or a suspicious URL..." required>{{ submitted_text }}</textarea><button class="btn btn-primary mt-3" type="submit"><i class="fas fa-magnifying-glass me-2"></i>Analyze Email</button></form>
+  </div></div>
+  {% if result %}<div class="card bg-dark border-{{ result.severity }} mt-4"><div class="card-body"><h4 class="text-{{ result.severity }}">{{ result.verdict }}</h4><p>Risk score: <strong>{{ result.score }}/10</strong> · Links found: {{ result.links_found }}</p><h6>Analysis reasons</h6><ul>{% for reason in result.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div></div>{% endif %}
+</div>
+{% endblock %}
